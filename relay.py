@@ -1,4 +1,3 @@
-#from cubescrambler import scrambler222, scrambler333, scrambler444, #scrambler555, scrambler666, scrambler777, skewbScrambler, #pyraminxScrambler, megaminxScrambler, clockScrambler, squareOneScrambler
 from m import ( scramble_2x2, scramble_3x3, scramble_4x4, scramble_5x5, scramble_6x6, scramble_7x7, scramble_clock, scramble_megaminx, scramble_pyraminx, scramble_skewb, scramble_sq1)
 
 
