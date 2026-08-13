@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Relay Scrambler</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'IBM Plex Mono', monospace;
+      background: #f9f9f8;
+      color: #1a1a1a;
+      min-height: 100vh;
+      padding: 48px 24px 80px;
+    }
+
+    .wrap { max-width: 640px; margin: 0 auto; }
+
+    h1 { font-size: 15px; font-weight: 500; letter-spacing: 0.04em; margin-bottom: 40px; }
+    h1 span { color: #999; }
+
+    .label { font-size: 11px; color: #999; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+
+    .event-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 32px; }
+
+    .event-btn {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px; padding: 6px 12px;
+      border: 1px solid #d0d0cc; background: #fff; color: #555;
+      cursor: pointer; transition: border-color 0.1s, color 0.1s, background 0.1s;
+    }
+    .event-btn:hover { border-color: #999; color: #1a1a1a; }
+    .event-btn.selected { background: #1a1a1a; border-color: #1a1a1a; color: #f9f9f8; }
+    .event-btn .num { font-size: 9px; margin-right: 4px; opacity: 0.7; }
+
+    #strip { font-size: 12px; color: #999; min-height: 20px; margin-bottom: 28px; line-height: 1.8; }
+    #strip.has-items { color: #1a1a1a; }
+    .strip-arrow { color: #ccc; margin: 0 4px; }
+
+    .controls { display: flex; gap: 8px; margin-bottom: 48px; }
+
+    .btn {
+      font-family: 'IBM Plex Mono', monospace; font-size: 12px;
+      padding: 8px 20px; border: 1px solid; cursor: pointer; transition: all 0.1s;
+    }
+    .btn-primary { background: #1a1a1a; border-color: #1a1a1a; color: #f9f9f8; }
+    .btn-primary:hover { background: #333; border-color: #333; }
+    .btn-primary:disabled { background: #e0e0dc; border-color: #e0e0dc; color: #aaa; cursor: not-allowed; }
+    .btn-ghost { background: transparent; border-color: #d0d0cc; color: #999; }
+    .btn-ghost:hover { border-color: #999; color: #1a1a1a; }
+
+    /* ── timer ── */
+    #timer-section {
+      margin-bottom: 48px;
+      display: none;
+    }
+    #timer-section.visible { display: block; }
+
+    #timer-display {
+      font-size: 64px;
+      font-weight: 400;
+      letter-spacing: -2px;
+      line-height: 1;
+      margin-bottom: 12px;
+      transition: color 0.1s;
+      user-select: none;
+    }
+    #timer-display.ready { color: #4caf50; }
+    #timer-display.running { color: #1a1a1a; }
+    #timer-display.stopped { color: #999; }
+
+    #timer-hint {
+      font-size: 11px;
+      color: #bbb;
+      letter-spacing: 0.06em;
+      margin-bottom: 16px;
+    }
+
+    #times-list { margin-top: 16px; }
+    .time-entry {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      padding: 6px 0;
+      border-bottom: 1px solid #f0f0ec;
+      font-size: 12px;
+    }
+    .time-entry .t-num { color: #ccc; min-width: 20px; }
+    .time-entry .t-val { color: #1a1a1a; font-weight: 500; }
+    .time-entry .t-event { color: #999; font-size: 11px; }
+    .time-entry .t-del {
+      margin-left: auto; background: none; border: none;
+      color: #ddd; cursor: pointer; font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; padding: 0;
+    }
+    .time-entry .t-del:hover { color: #999; }
+
+    #times-stats {
+      margin-top: 12px;
+      font-size: 11px;
+      color: #999;
+      display: flex;
+      gap: 24px;
+    }
+    #times-stats span b { color: #1a1a1a; font-weight: 500; }
+
+    /* ── scrambles ── */
+    #output { display: none; }
+    #output.visible { display: block; }
+
+    .scramble-card { border-top: 1px solid #e8e8e4; padding: 18px 0; }
+    .scramble-card:last-child { border-bottom: 1px solid #e8e8e4; }
+
+    .card-event {
+      font-size: 11px; color: #999; letter-spacing: 0.08em;
+      text-transform: uppercase; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-event .n { font-size: 10px; color: #ccc; }
+
+    .card-scramble { font-size: 13px; line-height: 1.9; color: #1a1a1a; word-break: break-word; white-space: pre-wrap; }
+
+    .copy-btn {
+      margin-top: 10px; font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; background: transparent; border: none;
+      color: #bbb; cursor: pointer; padding: 0; letter-spacing: 0.06em;
+    }
+    .copy-btn:hover { color: #555; }
+    .copy-btn.copied { color: #999; }
+
+    #loading { display: none; font-size: 12px; color: #999; margin-bottom: 24px; }
+    #loading.visible { display: block; }
+    #error { display: none; font-size: 12px; color: #c0392b; margin-bottom: 24px; }
+    #error.visible { display: block; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>relay scrambler <span>/ wca</span></h1>
+
+  <div class="label">events</div>
+  <div class="event-grid" id="event-grid">
+    {% for event in events %}
+    <button class="event-btn" data-event="{{ event }}" onclick="toggleEvent(this)">{{ event }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="label">order</div>
+  <div id="strip">—</div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="gen-btn" onclick="generate()" disabled>generate</button>
+    <button class="btn btn-ghost" onclick="clearAll()">clear</button>
+  </div>
+
+  <div id="loading">generating…</div>
+  <div id="error"></div>
+
+  <!-- timer -->
+  <div id="timer-section">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+      <div class="label" style="margin-bottom:0">timer</div>
+      <button class="btn-ghost btn" style="padding:4px 10px; font-size:11px;" onclick="clearTimes()">clear times</button>
+    </div>
+    <div id="timer-display" class="stopped">0.000</div>
+    <div id="timer-hint">hold space to ready · release to start · press space to stop</div>
+    <div id="times-list"></div>
+    <div id="times-stats" style="display:none">
+      <span>ao5 <b id="stat-ao5">—</b></span>
+      <span>ao12 <b id="stat-ao12">—</b></span>
+      <span>best <b id="stat-best">—</b></span>
+    </div>
+  </div>
+
+  <!-- scrambles -->
+  <div id="output">
+    <div class="label">scrambles</div>
+    <div id="scramble-list"></div>
+  </div>
+
+</div>
+<script>
+  /* ── event picker ── */
+  const selected = [];
+
+  function toggleEvent(btn) {
+    const ev = btn.dataset.event;
+    const idx = selected.indexOf(ev);
+    idx === -1 ? selected.push(ev) : selected.splice(idx, 1);
+    refresh();
+  }
+
+  function refresh() {
+    document.querySelectorAll('.event-btn').forEach(btn => {
+      const idx = selected.indexOf(btn.dataset.event);
+      btn.classList.toggle('selected', idx !== -1);
+      btn.innerHTML = idx !== -1
+        ? `<span class="num">${idx + 1}.</span>${btn.dataset.event}`
+        : btn.dataset.event;
+    });
+    const strip = document.getElementById('strip');
+    if (selected.length === 0) {
+      strip.classList.remove('has-items');
+      strip.textContent = '—';
+    } else {
+      strip.classList.add('has-items');
+      strip.innerHTML = selected.map((e, i) =>
+        i < selected.length - 1 ? `${e}<span class="strip-arrow">→</span>` : e
+      ).join('');
+    }
+    document.getElementById('gen-btn').disabled = selected.length === 0;
+  }
+
+  async function generate() {
+    document.getElementById('loading').classList.add('visible');
+    document.getElementById('output').classList.remove('visible');
+    document.getElementById('error').classList.remove('visible');
+    try {
+      const res = await fetch('/scramble', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ events: selected })
+      });
+      if (!res.ok) throw new Error(`server error ${res.status}`);
+      const data = await res.json();
+      render(data);
+      document.getElementById('timer-section').classList.add('visible');
+    } catch (e) {
+      const el = document.getElementById('error');
+      el.textContent = e.message;
+      el.classList.add('visible');
+    } finally {
+      document.getElementById('loading').classList.remove('visible');
+    }
+  }
+
+  function render(data) {
+    const list = document.getElementById('scramble-list');
+    list.innerHTML = '';
+    selected.forEach((ev, i) => {
+      const s = data[ev] || 'error';
+      const card = document.createElement('div');
+      card.className = 'scramble-card';
+      card.innerHTML = `
+        <div class="card-event"><span class="n">${i + 1}</span>${ev}</div>
+        <div class="card-scramble">${esc(s)}</div>
+        <button class="copy-btn" onclick="copyText(this, ${JSON.stringify(s)})">copy</button>
+      `;
+      list.appendChild(card);
+    });
+    document.getElementById('output').classList.add('visible');
+  }
+
+  function copyText(btn, text) {
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'copied';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('copied'); }, 1500);
+    });
+  }
+
+  function clearAll() {
+    selected.length = 0;
+    refresh();
+    document.getElementById('output').classList.remove('visible');
+    document.getElementById('error').classList.remove('visible');
+    document.getElementById('timer-section').classList.remove('visible');
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  /* ── timer ── */
+  const HOLD_MS = 300; // ms to hold before turning green
+
+  let timerState = 'idle'; // idle | holding | ready | running
+  let startTime = null;
+  let rafId = null;
+  let holdTimeout = null;
+  let times = [];
+
+  const display = document.getElementById('timer-display');
+
+  function fmt(ms) {
+    if (ms < 60000) {
+      return (ms / 1000).toFixed(3);
+    }
+    const m = Math.floor(ms / 60000);
+    const s = ((ms % 60000) / 1000).toFixed(3).padStart(6, '0');
+    return `${m}:${s}`;
+  }
+
+  function tick() {
+    display.textContent = fmt(Date.now() - startTime);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'Space') return;
+    if (e.repeat) return;
+    e.preventDefault();
+
+    if (timerState === 'running') {
+      // stop
+      cancelAnimationFrame(rafId);
+      const elapsed = Date.now() - startTime;
+      display.textContent = fmt(elapsed);
+      display.className = 'stopped';
+      timerState = 'idle';
+      savetime(elapsed);
+      generate();
+      return;
+    }
+
+    if (timerState === 'idle' || timerState === 'stopped') {
+      timerState = 'holding';
+      display.className = '';
+      holdTimeout = setTimeout(() => {
+        timerState = 'ready';
+        display.className = 'ready';
+        display.textContent = '0.000';
+      }, HOLD_MS);
+    }
+  });
+
+  document.addEventListener('keyup', e => {
+    if (e.code !== 'Space') return;
+    e.preventDefault();
+
+    if (timerState === 'holding') {
+      clearTimeout(holdTimeout);
+      timerState = 'idle';
+      display.className = 'stopped';
+      return;
+    }
+
+    if (timerState === 'ready') {
+      timerState = 'running';
+      display.className = 'running';
+      startTime = Date.now();
+      rafId = requestAnimationFrame(tick);
+    }
+  });
+
+  function clearTimes() {
+    times.length = 0;
+    renderTimes();
+    display.textContent = '0.000';
+    display.className = 'stopped';
+    timerState = 'idle';
+  }
+
+  function savetime(ms) {
+    const label = selected.length > 0 ? selected.join(' + ') : '';
+    times.unshift({ ms, label });
+    renderTimes();
+  }
+
+  function deleteTime(i) {
+    times.splice(i, 1);
+    renderTimes();
+  }
+
+  function renderTimes() {
+    const list = document.getElementById('times-list');
+    list.innerHTML = '';
+    times.forEach((t, i) => {
+      const row = document.createElement('div');
+      row.className = 'time-entry';
+      row.innerHTML = `
+        <span class="t-num">${times.length - i}</span>
+        <span class="t-val">${fmt(t.ms)}</span>
+        <span class="t-event">${esc(t.label)}</span>
+        <button class="t-del" onclick="deleteTime(${i})">✕</button>
+      `;
+      list.appendChild(row);
+    });
+
+    const stats = document.getElementById('times-stats');
+    if (times.length < 3) { stats.style.display = 'none'; return; }
+    stats.style.display = 'flex';
+
+    const sorted = [...times].map(t => t.ms).sort((a,b) => a - b);
+    document.getElementById('stat-best').textContent = fmt(sorted[0]);
+
+    const ao = (n) => {
+      if (times.length < n) return '—';
+      const slice = times.slice(0, n).map(t => t.ms).sort((a,b) => a - b);
+      const trimmed = slice.slice(1, -1);
+      return fmt(trimmed.reduce((a,b) => a + b, 0) / trimmed.length);
+    };
+    document.getElementById('stat-ao5').textContent = ao(5);
+    document.getElementById('stat-ao12').textContent = ao(12);
+  }
+</script>
+</body>
+</html>
