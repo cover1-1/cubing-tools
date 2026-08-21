@@ -1,40 +1,12 @@
-'''
-from cubescrambler import scrambler222, scrambler333, scrambler444, scrambler555, scrambler666, scrambler777, skewbScrambler, pyraminxScrambler, megaminxScrambler, clockScrambler, squareOneScrambler
-
-
-
-i =0
-c = {2:scrambler222.get_WCA_scramble, 3:scrambler333.get_WCA_scramble, 4:scrambler444.get_WCA_scramble, 5:scrambler555.get_WCA_scramble, 6:scrambler666.get_WCA_scramble,
-    7:scrambler777.get_WCA_scramble,8:pyraminxScrambler.get_WCA_scramble, 9:clockScrambler.get_WCA_scramble, 10:skewbScrambler.get_WCA_scramble, 11:lambda:megaminxScrambler.get_WCA_scramble(70),
-    12:scrambler333.get_WCA_scramble, 13:squareOneScrambler.get_WCA_scramble
-    }    
-
-
-f = open("scrams.txt", 'w')
-ls=[]
-for j in range(2, 13):
-    i=0
-    while i < 25:
-        ls.append(c[int(j)]())
-        i+=1
-
-
-for l in ls:
-    #print(l)
-    f.write(l)
-    f.write('\n')
-f.close()
-
-'''
-
 #!/usr/bin/env python3
 """
 Scramble Generator for WCA Puzzles
 Supports: 2x2, 3x3, 4x4, 5x5, 6x6, 7x7, Megaminx, Pyraminx, Skewb, Clock, Square-1
 """
 
-import random
 import argparse
+import random
+from collections.abc import Callable
 
 
 # ─────────────────────────────────────────────
@@ -268,7 +240,9 @@ def scramble_sq1(length: int = 11) -> str:
 #  Dispatcher
 # ─────────────────────────────────────────────
 
-PUZZLES = {
+ScrambleGenerator = Callable[[], str]
+
+PUZZLES: dict[str, ScrambleGenerator] = {
     "2x2":      scramble_2x2,
     "3x3":      scramble_3x3,
     "4x4":      scramble_4x4,
@@ -282,23 +256,25 @@ PUZZLES = {
     "sq1":      scramble_sq1,
 }
 
+ALIASES = {
+    "squareminx": "megaminx",
+    "square1": "sq1",
+    "22": "2x2",
+    "33": "3x3",
+    "44": "4x4",
+    "55": "5x5",
+    "66": "6x6",
+    "77": "7x7",
+}
+
 
 def generate(puzzle: str, count: int = 1) -> list[str]:
     """Generate `count` scrambles for the given puzzle."""
-    key = puzzle.lower().replace("-", "").replace("_", "").replace("x", "x")
-    # Normalise common aliases
-    aliases = {
-        "squareminx": "megaminx",
-        "square1":    "sq1",
-        "square-1":   "sq1",
-        "22":         "2x2",
-        "33":         "3x3",
-        "44":         "4x4",
-        "55":         "5x5",
-        "66":         "6x6",
-        "77":         "7x7",
-    }
-    key = aliases.get(key, key)
+    if count < 1:
+        raise ValueError("Count must be at least 1.")
+
+    key = puzzle.lower().strip().replace("_", "-")
+    key = ALIASES.get(key.replace("-", ""), key)
 
     if key not in PUZZLES:
         raise ValueError(

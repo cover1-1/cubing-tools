@@ -1,18 +1,14 @@
 from flask import Flask, render_template, request, jsonify
-from m import (
-    scramble_2x2, scramble_3x3, scramble_4x4, scramble_5x5,
-    scramble_6x6, scramble_7x7, scramble_pyraminx, scramble_clock,
-    scramble_skewb, scramble_megaminx, scramble_sq1,
-)
+from m import PUZZLES
 
 app = Flask(__name__)
 
 EVENTS = {
-    "2x2": scramble_2x2, "3x3": scramble_3x3, "4x4": scramble_4x4,
-    "5x5": scramble_5x5, "6x6": scramble_6x6, "7x7": scramble_7x7,
-    "Pyraminx": scramble_pyraminx, "Clock": scramble_clock,
-    "Skewb": scramble_skewb, "Megaminx": scramble_megaminx,
-    "3x3 OH": scramble_3x3, "Square-1": scramble_sq1,
+    "2x2": PUZZLES["2x2"], "3x3": PUZZLES["3x3"], "4x4": PUZZLES["4x4"],
+    "5x5": PUZZLES["5x5"], "6x6": PUZZLES["6x6"], "7x7": PUZZLES["7x7"],
+    "Pyraminx": PUZZLES["pyraminx"], "Clock": PUZZLES["clock"],
+    "Skewb": PUZZLES["skewb"], "Megaminx": PUZZLES["megaminx"],
+    "3x3 OH": PUZZLES["3x3"], "Square-1": PUZZLES["sq1"],
 }
 
 @app.route("/")
@@ -21,7 +17,11 @@ def index():
 
 @app.route("/scramble", methods=["POST"])
 def scramble():
-    selected = request.json.get("events", [])
+    payload = request.get_json(silent=True) or {}
+    selected = payload.get("events", [])
+    if not isinstance(selected, list):
+        return jsonify(error="'events' must be a list."), 400
+
     results = {event: EVENTS[event]() for event in selected if event in EVENTS}
     return jsonify(results)
 

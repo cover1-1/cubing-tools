@@ -1,39 +1,34 @@
-from m import ( scramble_2x2, scramble_3x3, scramble_4x4, scramble_5x5, scramble_6x6, scramble_7x7, scramble_clock, scramble_megaminx, scramble_pyraminx, scramble_skewb, scramble_sq1)
+from m import PUZZLES
+
+EVENTS = {
+    2: ("2x2", PUZZLES["2x2"]), 3: ("3x3", PUZZLES["3x3"]),
+    4: ("4x4", PUZZLES["4x4"]), 5: ("5x5", PUZZLES["5x5"]),
+    6: ("6x6", PUZZLES["6x6"]), 7: ("7x7", PUZZLES["7x7"]),
+    8: ("Pyraminx", PUZZLES["pyraminx"]), 9: ("Clock", PUZZLES["clock"]),
+    10: ("Skewb", PUZZLES["skewb"]), 11: ("Megaminx", PUZZLES["megaminx"]),
+    12: ("3x3 OH", PUZZLES["3x3"]), 13: ("Square-1", PUZZLES["sq1"]),
+}
 
 
-def main():
-    i=input("begin (y/n)? ")
-    d = {2:"2x2", 3:"3x3", 4:"4x4", 5:"5x5", 6:"6x6", 7:"7x7", 8:"pyra", 9:"clock", 10:"skewb", 11:"megaminx", 12:"oh", 13:"squan"}
-    c = {2:scramble_2x2,
-         3:scramble_3x3,
-         4:scramble_4x4,
-         5:scramble_5x5,
-         6:scramble_6x6,
-         7:scramble_7x7,
-         8:scramble_pyraminx,
-         9:scramble_clock,
-         10:scramble_skewb,
-         11:scramble_megaminx,
-         12:scramble_3x3,
-         13:scramble_sq1
-         }    
-
+def main() -> None:
     while True:
-        
-        i = input("do you want to generate another relay (y/n)? ")
-        if i == "y":
-            print(d)
-            ls=[]
-            while True:
-                x = input("pick events, enter 1 to confirm: ")
-
-                if x == "1":
-                    break
-                ls.append(x)
-            k=1
-            for t in ls:
-                print(k, ": ", c[int(t)]())
-                k+=1
-        if i == "n":
+        answer = input("Generate a relay? (y/n): ").lower().strip()
+        if answer == "n":
             break
-main()
+        if answer != "y":
+            print("Please enter y or n.")
+            continue
+
+        print({number: name for number, (name, _) in EVENTS.items()})
+        selections = input("Pick event numbers, separated by spaces: ").split()
+        for position, selection in enumerate(selections, start=1):
+            try:
+                name, generator = EVENTS[int(selection)]
+            except (KeyError, ValueError):
+                print(f"Skipping invalid event: {selection}")
+                continue
+            print(f"{position}. {name}: {generator()}")
+
+
+if __name__ == "__main__":
+    main()

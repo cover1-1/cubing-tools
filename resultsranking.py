@@ -1,30 +1,27 @@
 import re
-
-filename = "data.txt"
-
-numbers = []
-
-with open(filename, "r", encoding="utf-8") as f:
-    for line in f:
-        # find all decimal numbers like 2.13, 10.45, etc.
-        matches = re.findall(r"\b\d+\.\d+\b", line)
-        
-        for m in matches:
-            numbers.append(float(m))
-
-print("Total numbers found:", len(numbers))
-#print(numbers)  # preview first 20
+from pathlib import Path
 
 
-res = []
-for n in numbers:
-    if n <= 2.15:
-        res.append(n)
-res = sorted(res)
-c=0
-for i in range(1,len(res)):
-    if res[i] == res[i-1]:
-        c+=1
+def load_numbers(filename: Path) -> list[float]:
+    """Return decimal values found in a text file."""
+    numbers = []
+    with filename.open(encoding="utf-8") as file:
+        for line in file:
+            numbers.extend(float(value) for value in re.findall(r"\b\d+\.\d+\b", line))
+    return numbers
 
-print(c, len(res),res)
+
+def main() -> None:
+    numbers = load_numbers(Path(__file__).with_name("data.txt"))
+    results = sorted(number for number in numbers if number <= 2.15)
+    duplicate_count = sum(
+        current == previous for previous, current in zip(results, results[1:])
+    )
+
+    print("Total numbers found:", len(numbers))
+    print(duplicate_count, len(results), results)
+
+
+if __name__ == "__main__":
+    main()
 
