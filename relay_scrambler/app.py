@@ -1,5 +1,5 @@
 from flask import Flask, render_template, request, jsonify
-from m import PUZZLES
+from scramblers import PUZZLES
 
 app = Flask(__name__)
 

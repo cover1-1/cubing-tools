@@ -1,4 +1,4 @@
-from m import PUZZLES
+from scramblers import PUZZLES
 
 EVENTS = {
     2: ("2x2", PUZZLES["2x2"]), 3: ("3x3", PUZZLES["3x3"]),

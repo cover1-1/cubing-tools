@@ -1,4 +1,5 @@
 from PIL import Image
+from pathlib import Path
 
 d = {1:" R U R' U' R' U2' R U R U' R2' U2 R",
      2: " R' U' R U R U2 R' U' R' U R2 U2' R",
@@ -8,7 +9,7 @@ d = {1:" R U R' U' R' U2' R U R U' R2' U2 R",
 y=1
 
 
-img = Image.open("b_sets.png")
+img = Image.open(Path(__file__).with_name("b_sets.png"))
 img.show()
 while y!=0:
 
