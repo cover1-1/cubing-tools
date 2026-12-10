@@ -6,6 +6,7 @@ A small collection of cubing tools, grouped by subproject.
 relay_scrambler/  Web app, terminal relay generator, and scramble CLI.
 results_analysis/ Result-number parsing utility and its source data.
 b_set_trainer/    B-set image and interactive algorithm trainer.
+wca_visualizer/   Reusable Pillow module for visual WCA scramble sheets.
 ```
 
 ## Run the relay web app
@@ -31,3 +32,12 @@ python results_ranking.py
 cd ../b_set_trainer
 python trainer.py
 ```
+
+## Visual WCA scramble sheet
+
+```powershell
+python -m pip install -r relay_scrambler/requirements.txt
+python -m wca_visualizer --output wca_scrambles.png
+```
+
+See [wca_visualizer/README.md](wca_visualizer/README.md) for the reusable Python API.
