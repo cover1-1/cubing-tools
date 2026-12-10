@@ -1,4 +1,7 @@
-from scramblers import PUZZLES
+try:  # Supports both `python cli.py` and package imports.
+    from .scramblers import PUZZLES
+except ImportError:
+    from scramblers import PUZZLES
 
 EVENTS = {
     2: ("2x2", PUZZLES["2x2"]), 3: ("3x3", PUZZLES["3x3"]),

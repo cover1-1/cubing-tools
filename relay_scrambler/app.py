@@ -1,5 +1,13 @@
-from flask import Flask, render_template, request, jsonify
-from scramblers import PUZZLES
+from io import BytesIO
+
+from flask import Flask, jsonify, render_template, request, send_file
+
+try:  # Supports both `python app.py` and `from relay_scrambler import app`.
+    from .scramble_drawer import draw_scramble
+    from .scramblers import PUZZLES
+except ImportError:
+    from scramble_drawer import draw_scramble
+    from scramblers import PUZZLES
 
 app = Flask(__name__)
 
@@ -9,6 +17,13 @@ EVENTS = {
     "Pyraminx": PUZZLES["pyraminx"], "Clock": PUZZLES["clock"],
     "Skewb": PUZZLES["skewb"], "Megaminx": PUZZLES["megaminx"],
     "3x3 OH": PUZZLES["3x3"], "Square-1": PUZZLES["sq1"],
+}
+
+# Event-label to state renderer key. Non-cube events intentionally have no
+# entry until their own physical state renderers are implemented.
+DRAWABLE_EVENTS = {
+    "2x2": "2x2", "3x3": "3x3", "4x4": "4x4", "5x5": "5x5",
+    "6x6": "6x6", "7x7": "7x7", "3x3 OH": "3oh",
 }
 
 @app.route("/")
@@ -24,6 +39,24 @@ def scramble():
 
     results = {event: EVENTS[event]() for event in selected if event in EVENTS}
     return jsonify(results)
+
+
+@app.route("/draw-scramble", methods=["POST"])
+def draw_scramble_route():
+    """Return a csTimer-style cube net for one generated relay scramble."""
+    payload = request.get_json(silent=True) or {}
+    event = payload.get("event")
+    scramble = payload.get("scramble")
+    if not isinstance(event, str) or not isinstance(scramble, str):
+        return jsonify(error="'event' and 'scramble' must be strings."), 400
+    if event not in DRAWABLE_EVENTS:
+        return jsonify(error=f"No state renderer is available for {event}."), 422
+
+    image = draw_scramble(DRAWABLE_EVENTS[event], scramble, sticker_size=26)
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    buffer.seek(0)
+    return send_file(buffer, mimetype="image/png")
 
 if __name__ == "__main__":
     app.run(debug=True)

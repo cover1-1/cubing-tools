@@ -41,3 +41,6 @@ python -m wca_visualizer --output wca_scrambles.png
 ```
 
 See [wca_visualizer/README.md](wca_visualizer/README.md) for the reusable Python API.
+
+The relay app also includes csTimer-style state drawings for its cube events;
+see [relay_scrambler/DRAWING.md](relay_scrambler/DRAWING.md).
