@@ -1,29 +1,27 @@
-Cubing tools
-A small collection of cubing tools, grouped by subproject.
+# WCA scramble visualizer
 
-relay_scrambler/  Web app, terminal relay generator, and scramble CLI.
-results_analysis/ Result-number parsing utility and its source data.
-b_set_trainer/    B-set image and interactive algorithm trainer.
-wca_visualizer/   Reusable Pillow module for visual WCA scramble sheets.
-Run the relay web app
-cd relay_scrambler
-python -m pip install -r requirements.txt
-python app.py
-Then visit http://127.0.0.1:5000.
+Creates a Pillow image sheet with a colored puzzle diagram and generated scramble for each current WCA event.
 
-Other entry points
-cd relay_scrambler
-python scramblers.py 3x3 -n 5  # generate five 3x3 scrambles
-python cli.py               # terminal relay generator
+From the repository root:
 
-cd ../results_analysis
-python results_ranking.py
-
-cd ../b_set_trainer
-python trainer.py
-Visual WCA scramble sheet
+```powershell
 python -m pip install -r relay_scrambler/requirements.txt
 python -m wca_visualizer --output wca_scrambles.png
-See wca_visualizer/README.md for the reusable Python API.
+```
 
-The relay app also includes csTimer-style state drawings for every event it generates, including Pyraminx, Skewb, Clock, Megaminx, and Square-1; see relay_scrambler/DRAWING.md.
+Use `--no-show` when you only want to save the PNG. `--multi-blind-cubes 5` puts five 3x3 scrambles on the Multi-Blind card.
+
+## Use from another Python program
+
+```python
+from wca_visualizer import generate_wca_scrambles, render_event_card, render_wca_overview
+
+scrambles = generate_wca_scrambles()
+card = render_event_card("3x3", scrambles["3x3"])
+card.save("my_3x3_scramble.png")
+
+sheet = render_wca_overview(scrambles)
+sheet.save("all_events.png")
+```
+
+`render_wca_overview` also accepts your own mapping, so it can display scrambles produced by another program.
