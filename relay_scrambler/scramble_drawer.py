@@ -1,8 +1,9 @@
 """State-based, csTimer-inspired 2D scramble drawings.
 
-The cube renderer applies moves to individual stickers and renders the result as
-a flat U/L/F/R/B/D net.  It is intentionally dependency-light: Pillow is the
-only external package, and the returned ``Image`` can be used anywhere.
+Each renderer applies the moves to the puzzle's real state and draws the
+result: a flat U/L/F/R/B/D net for cubes and side-event diagrams from
+``side_drawers``.  It is intentionally dependency-light: Pillow is the only
+external package, and the returned ``Image`` can be used anywhere.
 """
 
 from __future__ import annotations
@@ -11,6 +12,11 @@ import re
 from collections.abc import Iterable
 
 from PIL import Image, ImageDraw
+
+try:  # Supports both package imports and `python app.py`.
+    from .side_drawers import SIDE_EVENT_RENDERERS
+except ImportError:
+    from side_drawers import SIDE_EVENT_RENDERERS
 
 
 Color = str
@@ -169,14 +175,17 @@ def draw_cube_scramble(scramble: str, size: int = 3, sticker_size: int = 32) -> 
 
 
 def draw_scramble(event: str, scramble: str, sticker_size: int = 32) -> Image.Image:
-    """Draw a WCA cube event, including BLD/OH/FMC aliases, as a flat net.
+    """Draw a WCA event scramble as a flat net or side-event diagram.
 
-    Non-cube events need different physical models and are deliberately rejected
-    instead of being represented by a misleading cube diagram.
+    Supports the 2x2 through 7x7 cubes (including BLD/OH/FMC aliases) plus
+    Pyraminx, Skewb, Clock, Megaminx, and Square-1.
     """
     normalized = event.lower().replace(" ", "").replace("-", "").replace("_", "")
+    side_renderer = SIDE_EVENT_RENDERERS.get(normalized)
+    if side_renderer is not None:
+        return side_renderer(scramble, sticker_size)
     sizes = {
-        "2x2": 2, "22": 2, "3x3": 3, "33": 3, "3bld": 3, "3oh": 3, "fmc": 3,
+        "2x2": 2, "22": 2, "3x3": 3, "33": 3, "3bld": 3, "3oh": 3, "3x3oh": 3, "fmc": 3,
         "4x4": 4, "44": 4, "4bld": 4, "5x5": 5, "55": 5, "5bld": 5,
         "6x6": 6, "66": 6, "7x7": 7, "77": 7,
     }

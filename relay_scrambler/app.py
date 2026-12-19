@@ -19,11 +19,12 @@ EVENTS = {
     "3x3 OH": PUZZLES["3x3"], "Square-1": PUZZLES["sq1"],
 }
 
-# Event-label to state renderer key. Non-cube events intentionally have no
-# entry until their own physical state renderers are implemented.
+# Event-label to state renderer key for every event the app can generate.
 DRAWABLE_EVENTS = {
     "2x2": "2x2", "3x3": "3x3", "4x4": "4x4", "5x5": "5x5",
     "6x6": "6x6", "7x7": "7x7", "3x3 OH": "3oh",
+    "Pyraminx": "pyraminx", "Clock": "clock", "Skewb": "skewb",
+    "Megaminx": "megaminx", "Square-1": "square1",
 }
 
 @app.route("/")
@@ -43,7 +44,7 @@ def scramble():
 
 @app.route("/draw-scramble", methods=["POST"])
 def draw_scramble_route():
-    """Return a csTimer-style cube net for one generated relay scramble."""
+    """Return a csTimer-style state drawing for one generated relay scramble."""
     payload = request.get_json(silent=True) or {}
     event = payload.get("event")
     scramble = payload.get("scramble")
@@ -52,7 +53,10 @@ def draw_scramble_route():
     if event not in DRAWABLE_EVENTS:
         return jsonify(error=f"No state renderer is available for {event}."), 422
 
-    image = draw_scramble(DRAWABLE_EVENTS[event], scramble, sticker_size=26)
+    try:
+        image = draw_scramble(DRAWABLE_EVENTS[event], scramble, sticker_size=26)
+    except ValueError as error:
+        return jsonify(error=str(error)), 422
     buffer = BytesIO()
     image.save(buffer, format="PNG")
     buffer.seek(0)
